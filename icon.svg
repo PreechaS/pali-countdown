@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#FAF6F0"/>
+  <rect x="28" y="28" width="456" height="456" rx="92" fill="#FFFFFF" stroke="#E8DFD3" stroke-width="12"/>
+  <circle cx="256" cy="220" r="110" fill="#F3E6D8"/>
+  <text x="256" y="268" font-family="serif" font-size="140" font-weight="700" fill="#B46522" text-anchor="middle">๗</text>
+  <text x="256" y="405" font-family="sans-serif" font-size="56" font-weight="700" fill="#2D2620" text-anchor="middle">สอบบาลี</text>
+</svg>

@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#FAF6F0" id="theme-color-meta">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="นับถอยหลังสอบบาลี">
+  <meta name="description" content="โปรแกรมนับถอยหลังวันสอบบาลีสนามหลวงและบาลีศึกษา ปี 2570 ปรับขนาดตัวเลขจำนวนวันขนาดใหญ่พิเศษ และสลับเป็นชั่วโมง-นาทีอัตโนมัติเมื่อเหลือน้อยกว่า 3 วัน">
+
+  <title>นับถอยหลังวันสอบบาลี ๒๕๗๐</title>
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.svg">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@400;600;700&family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg-color: #FAF6F0;
+      --card-bg: #FFFFFF;
+      --text-main: #2D2620;
+      --text-muted: #7A6E62;
+      --accent: #B46522;
+      --accent-soft: #F3E6D8;
+      --border: #E8DFD3;
+      --btn-bg: #FFFFFF;
+      --btn-hover: #F5ECE0;
+      --shadow: 0 10px 30px rgba(74, 53, 32, 0.06);
+      --modal-overlay: rgba(45, 38, 32, 0.45);
+    }
+
+    [data-theme="dark"] {
+      --bg-color: #161412;
+      --card-bg: #221E1B;
+      --text-main: #F3ECE2;
+      --text-muted: #A69A8E;
+      --accent: #E29B52;
+      --accent-soft: #362B22;
+      --border: #36302B;
+      --btn-bg: #2A2521;
+      --btn-hover: #38312B;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      --modal-overlay: rgba(0, 0, 0, 0.65);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: 'Sarabun', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    .top-bar {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      display: flex;
+      gap: 8px;
+      z-index: 20;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    body.focus-mode .top-bar .hide-in-focus,
+    body.focus-mode .quote-card,
+    body.focus-mode .toggle-view-btn,
+    body.focus-mode .exam-date-badge {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    body.focus-mode .main-container {
+      transform: scale(1.06);
+    }
+
+    .icon-btn {
+      background: var(--btn-bg);
+      color: var(--text-main);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      transition: all 0.2s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--btn-hover);
+      border-color: var(--accent);
+    }
+
+    .main-container {
+      width: 100%;
+      max-width: 720px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+      transition: transform 0.35s ease;
+    }
+
+    .exam-title {
+      font-family: 'Noto Serif Thai', serif;
+      font-size: clamp(1.35rem, 3.8vw, 2.1rem);
+      font-weight: 700;
+      color: var(--text-main);
+      cursor: pointer;
+      padding: 4px 12px;
+      border-radius: 10px;
+      transition: background 0.2s ease;
+    }
+
+    .exam-title:hover {
+      background: var(--accent-soft);
+    }
+
+    .exam-date-badge {
+      font-size: 0.98rem;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 6px 18px;
+      border-radius: 999px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      transition: opacity 0.3s ease;
+    }
+
+    /* Countdown Display */
+    .countdown-area {
+      width: 100%;
+      padding: 16px 0;
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: clamp(12px, 4vw, 32px);
+      flex-wrap: wrap;
+    }
+
+    /* Large Day-Only Mode */
+    .days-only-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+    }
+
+    .days-only-number {
+      font-family: 'Sarabun', sans-serif;
+      font-size: clamp(6.5rem, 26vw, 13.5rem);
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.04em;
+      line-height: 0.95;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .days-only-label {
+      font-family: 'Noto Serif Thai', serif;
+      font-size: clamp(1.5rem, 4.5vw, 2.4rem);
+      font-weight: 600;
+      color: var(--accent);
+      margin-top: 8px;
+    }
+
+    /* Detailed (Days / Hours / Minutes) Mode */
+    .time-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-width: 96px;
+    }
+
+    .time-number {
+      font-size: clamp(4rem, 13vw, 7rem);
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .time-label {
+      font-family: 'Noto Serif Thai', serif;
+      font-size: clamp(1rem, 2.5vw, 1.35rem);
+      color: var(--accent);
+      margin-top: 8px;
+      font-weight: 600;
+    }
+
+    .time-sep {
+      font-size: clamp(2.8rem, 8vw, 4.5rem);
+      font-weight: 300;
+      color: var(--border);
+      align-self: flex-start;
+      padding-top: 10px;
+    }
+
+    .status-banner {
+      font-family: 'Noto Serif Thai', serif;
+      font-size: clamp(1.8rem, 5vw, 3rem);
+      font-weight: 700;
+      color: var(--accent);
+      padding: 20px;
+    }
+
+    .toggle-view-btn {
+      background: transparent;
+      border: 1px dashed var(--border);
+      color: var(--text-muted);
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .toggle-view-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* Quote Card */
+    .quote-card {
+      margin-top: 10px;
+      width: 100%;
+      max-width: 580px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px 24px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      transition: transform 0.2s ease, opacity 0.3s ease;
+    }
+
+    .quote-card:hover {
+      transform: translateY(-2px);
+    }
+
+    .quote-pali {
+      font-family: 'Noto Serif Thai', serif;
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 6px;
+      line-height: 1.5;
+    }
+
+    .quote-thai {
+      font-size: 0.96rem;
+      color: var(--text-main);
+      line-height: 1.55;
+    }
+
+    .quote-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 10px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: var(--modal-overlay);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+      backdrop-filter: blur(4px);
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      width: 100%;
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.2);
+      text-align: left;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .modal-title {
+      font-family: 'Noto Serif Thai', serif;
+      font-size: 1.25rem;
+      font-weight: 700;
+    }
+
+    .close-btn {
+      background: transparent;
+      border: none;
+      font-size: 1.5rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      line-height: 1;
+      padding: 4px 8px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .form-input, .form-select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-color);
+      color: var(--text-main);
+      font-family: 'Sarabun', sans-serif;
+      font-size: 0.98rem;
+    }
+
+    .preset-section-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 12px 0 6px;
+    }
+
+    .preset-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preset-btn {
+      background: var(--bg-color);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .preset-btn:hover, .preset-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .round-btn {
+      width: 100%;
+      text-align: left;
+      padding: 9px 12px;
+      margin-bottom: 6px;
+      background: var(--bg-color);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text-main);
+      font-family: 'Sarabun', sans-serif;
+      font-size: 0.88rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.15s ease;
+    }
+
+    .round-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .round-date {
+      color: var(--accent);
+      font-weight: 600;
+      font-size: 0.84rem;
+    }
+
+    .save-btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-family: 'Sarabun', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: opacity 0.2s ease;
+    }
+
+    .save-btn:hover {
+      opacity: 0.9;
+    }
+
+    .install-steps {
+      font-size: 0.95rem;
+      line-height: 1.65;
+      color: var(--text-main);
+    }
+
+    .install-steps h4 {
+      color: var(--accent);
+      margin: 14px 0 6px;
+      font-family: 'Noto Serif Thai', serif;
+    }
+
+    .install-steps ul {
+      padding-left: 20px;
+      color: var(--text-muted);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 480px) {
+      .top-bar {
+        top: 10px;
+        right: 10px;
+      }
+      .icon-btn span.btn-text {
+        display: none;
+      }
+      .icon-btn {
+        padding: 8px 10px;
+      }
+      .time-block {
+        min-width: 72px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <button class="icon-btn hide-in-focus" id="settings-btn" title="ตั้งค่าวันสอบ">
+      ⚙️ <span class="btn-text">ตั้งค่าวันสอบ</span>
+    </button>
+    <button class="icon-btn hide-in-focus" id="install-btn" title="วิธีแปะไว้บนหน้าจอ">
+      📌 <span class="btn-text">ติดหน้าจอ</span>
+    </button>
+    <button class="icon-btn hide-in-focus" id="theme-btn" title="สลับโหมดกลางคืน">
+      🌙
+    </button>
+    <button class="icon-btn" id="focus-btn" title="โหมดโฟกัสเต็มหน้าจอ">
+      ⛶ <span class="btn-text" id="focus-text">โหมดโฟกัส</span>
+    </button>
+  </div>
+
+  <main class="main-container">
+    <h1 class="exam-title" id="exam-title" title="คลิกเพื่อแก้ไขชื่อหรือวันสอบ">สอบบาลีศึกษา ๗ (บ.ศ. ๗)</h1>
+    <div class="exam-date-badge" id="exam-date-badge">วันจันทร์ที่ 8 กุมภาพันธ์ พ.ศ. 2570 • 13:00 น.</div>
+
+    <div class="countdown-area" id="countdown-area">
+      <!-- Dynamic Content -->
+    </div>
+
+    <button class="toggle-view-btn" id="toggle-view-btn">ดูชั่วโมงและนาที</button>
+
+    <div class="quote-card" id="quote-card" title="คลิกเพื่อเปลี่ยนพุทธพจน์">
+      <div class="quote-pali" id="quote-pali"></div>
+      <div class="quote-thai" id="quote-thai"></div>
+      <div class="quote-hint">แตะเพื่อเปลี่ยนพุทธพจน์ให้กำลังใจ</div>
+    </div>
+  </main>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settings-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">ตั้งค่าการสอบบาลี (ปี ๒๕๗๐)</div>
+        <button class="close-btn" id="close-settings">&times;</button>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">เลือกกำหนดการสอบด่วน (อ้างอิงกองบาลีสนามหลวง ๒๕๗๐)</label>
+        <button class="round-btn" data-date="2027-02-08T13:00" data-label="สอบบาลีศึกษา ๖-๗ / ป.ธ. ๖-๗">
+          <span>ครั้งที่ ๑ (ครั้งแรก): ป.ธ. / บ.ศ. ๖–๗</span>
+          <span class="round-date">๘–๙ ก.พ. ๗๐</span>
+        </button>
+        <button class="round-btn" data-date="2027-02-10T13:00" data-label="สอบบาลีศึกษา ๘-๙ / ป.ธ. ๘-๙">
+          <span>ครั้งที่ ๑ (ครั้งแรก): ป.ธ. / บ.ศ. ๘–๙</span>
+          <span class="round-date">๑๐–๑๒ ก.พ. ๗๐</span>
+        </button>
+        <button class="round-btn" data-date="2027-03-03T13:00" data-label="สอบประโยค ๑-๒ ถึง ๕ (ครั้งที่ ๑)">
+          <span>ครั้งที่ ๑ (ครั้งหลัง): ป.๑–๒, ๓, ๔–๕</span>
+          <span class="round-date">๓–๕ มี.ค. ๗๐</span>
+        </button>
+        <button class="round-btn" data-date="2027-05-01T13:00" data-label="สอบบาลีสนามหลวง (ครั้งที่ ๒)">
+          <span>ครั้งที่ ๒ (สอบซ่อม): ป.๑–๒, ๓, ๔–๕</span>
+          <span class="round-date">๑–๓ พ.ค. ๗๐</span>
+        </button>
+      </div>
+
+      <div class="form-group">
+        <div class="preset-section-title">เลือกชั้นประโยค — บาลีศึกษา (บ.ศ.)</div>
+        <div class="preset-grid">
+          <button class="preset-btn" data-title="สอบบาลีศึกษา ๑-๒ (บ.ศ. ๑-๒)" data-date="2027-03-03T13:00">บ.ศ. ๑-๒</button>
+          <button class="preset-btn" data-title="สอบบาลีศึกษา ๓ (บ.ศ. ๓)" data-date="2027-03-03T13:00">บ.ศ. ๓</button>
+          <button class="preset-btn" data-title="สอบบาลีศึกษา ๔ (บ.ศ. ๔)" data-date="2027-03-03T13:00">บ.ศ. ๔</button>
+          <button class="preset-btn" data-title="สอบบาลีศึกษา ๕ (บ.ศ. ๕)" data-date="2027-03-03T13:00">บ.ศ. ๕</button>
+          <button class="preset-btn" data-title="สอบบาลีศึกษา ๖ (บ.ศ. ๖)" data-date="2027-02-08T13:00">บ.ศ. ๖</button>
+          <button class="preset-btn" data-title="สอบบาลีศึกษา ๗ (บ.ศ. ๗)" data-date="2027-02-08T13:00">บ.ศ. ๗</button>
+          <button class="preset-btn" data-title="สอบบาลีศึกษา ๘ (บ.ศ. ๘)" data-date="2027-02-10T13:00">บ.ศ. ๘</button>
+          <button class="preset-btn" data-title="สอบบาลีศึกษา ๙ (บ.ศ. ๙)" data-date="2027-02-10T13:00">บ.ศ. ๙</button>
+        </div>
+
+        <div class="preset-section-title">เลือกชั้นประโยค — เปรียญธรรม (ป.ธ.)</div>
+        <div class="preset-grid">
+          <button class="preset-btn" data-title="สอบประโยค ๑-๒" data-date="2027-03-03T13:00">ป. ๑-๒</button>
+          <button class="preset-btn" data-title="สอบ ป.ธ. ๓" data-date="2027-03-03T13:00">ป.ธ. ๓</button>
+          <button class="preset-btn" data-title="สอบ ป.ธ. ๔" data-date="2027-03-03T13:00">ป.ธ. ๔</button>
+          <button class="preset-btn" data-title="สอบ ป.ธ. ๕" data-date="2027-03-03T13:00">ป.ธ. ๕</button>
+          <button class="preset-btn" data-title="สอบ ป.ธ. ๖" data-date="2027-02-08T13:00">ป.ธ. ๖</button>
+          <button class="preset-btn" data-title="สอบ ป.ธ. ๗" data-date="2027-02-08T13:00">ป.ธ. ๗</button>
+          <button class="preset-btn" data-title="สอบ ป.ธ. ๘" data-date="2027-02-10T13:00">ป.ธ. ๘</button>
+          <button class="preset-btn" data-title="สอบ ป.ธ. ๙" data-date="2027-02-10T13:00">ป.ธ. ๙</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="input-title">ชื่อการสอบ</label>
+        <input type="text" id="input-title" class="form-input" placeholder="เช่น สอบบาลีศึกษา ๗ (บ.ศ. ๗)">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="input-date">วันและเวลาสอบ</label>
+        <input type="datetime-local" id="input-date" class="form-input">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="input-mode">รูปแบบการแสดงผล</label>
+        <select id="input-mode" class="form-select">
+          <option value="auto">อัตโนมัติ (แสดงเฉพาะวันตัวใหญ่ / เหลือน้อยกว่า 3 วันแสดง ชม.และนาที)</option>
+          <option value="days">แสดงเฉพาะจำนวนวันเสมอ</option>
+          <option value="detail">แสดงวัน ชั่วโมง และนาทีเสมอ</option>
+        </select>
+      </div>
+
+      <button class="save-btn" id="save-settings">บันทึกการตั้งค่า</button>
+    </div>
+  </div>
+
+  <!-- Install Guide Modal -->
+  <div class="modal-backdrop" id="install-modal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-title">วิธีแปะไว้บนหน้าจอ</div>
+        <button class="close-btn" id="close-install">&times;</button>
+      </div>
+      <div class="install-steps">
+        <h4>📱 iPhone / iPad (Safari)</h4>
+        <ul>
+          <li>เปิดหน้านี้ในแอป <b>Safari</b></li>
+          <li>แตะปุ่ม <b>แชร์ (Share)</b> ด้านล่างหน้าจอ</li>
+          <li>เลื่อนลงแล้วเลือก <b>"เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)</b></li>
+        </ul>
+
+        <h4>🤖 Android (Chrome)</h4>
+        <ul>
+          <li>เปิดหน้านี้ในแอป <b>Chrome</b></li>
+          <li>แตะจุด 3 จุดมุมขวาบน</li>
+          <li>เลือก <b>"ติดตั้งแอป"</b> หรือ <b>"เพิ่มลงในหน้าจอหลัก"</b></li>
+        </ul>
+
+        <h4>💻 คอมพิวเตอร์ (Chrome / Edge)</h4>
+        <ul>
+          <li>กดไอคอนติดตั้ง (รูปหน้าจอมีลูกศร) ที่แถบที่อยู่ด้านบนขวา หรือ</li>
+          <li>กดเมนูจุด 3 จุด &gt; บันทึกและแชร์ &gt; <b>"สร้างทางลัด..." / "ติดตั้งหน้านี้เป็นแอป"</b></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const DEFAULT_CONFIG = {
+      title: 'สอบบาลีศึกษา ๗ (บ.ศ. ๗)',
+      targetDate: '2027-02-08T13:00',
+      displayMode: 'auto', // 'auto' | 'days' | 'detail'
+      theme: 'light'
+    };
+
+    const PALI_QUOTES = [
+      {
+        pali: 'วิริเยน ทุกฺขมจฺเจติ',
+        thai: 'บุคคลจะล่วงทุกข์ได้เพราะความเพียร'
+      },
+      {
+        pali: 'อปฺปมาโท อมตํ ปทํ',
+        thai: 'ความไม่ประมาท เป็นทางแห่งความไม่ตาย'
+      },
+      {
+        pali: 'อุฏฺฐานวโต สติมโต สุจิกมฺมสฺส นิสมฺมการิโน',
+        thai: 'ผู้มีความหมั่น มีสติ การงานสะอาด ใคร่ครวญก่อนทำ ยศย่อมเจริญ'
+      },
+      {
+        pali: 'สพฺพทานํ ธมฺมทานํ ชินาติ',
+        thai: 'การให้ธรรมะเป็นทาน ย่อมชนะการให้ทั้งปวง'
+      },
+      {
+        pali: 'อตฺตา หิ อตฺตโน นาโถ',
+        thai: 'ตนแล เป็นที่พึ่งแห่งตน'
+      },
+      {
+        pali: 'ปญฺญา โลกสฺมิ ปชฺโชโต',
+        thai: 'ปัญญา เป็นแสงสว่างในโลก'
+      },
+      {
+        pali: 'โย พาโล มญฺญตี พาลฺยํ ปณฺฑิโต วาปิ เตน โส',
+        thai: 'ผู้ใดรู้ตัวว่ายังเขลา ย่อมเป็นบัณฑิตได้เพราะความรู้นั้น'
+      },
+      {
+        pali: 'นตฺถิ ปญฺญาสมา อาภา',
+        thai: 'แสงสว่างเสมอด้วยปัญญา ไม่มี'
+      }
+    ];
+
+    const STORAGE_KEY = 'pali_exam_countdown_v2';
+    let config = loadConfig();
+    let tempForceDetail = false;
+    let quoteIndex = Math.floor(Math.random() * PALI_QUOTES.length);
+
+    function loadConfig() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return { ...DEFAULT_CONFIG, ...JSON.parse(saved) };
+      } catch (e) {}
+      return { ...DEFAULT_CONFIG };
+    }
+
+    function saveConfig() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+      } catch (e) {}
+    }
+
+    function applyTheme() {
+      document.documentElement.setAttribute('data-theme', config.theme);
+      document.getElementById('theme-btn').textContent = config.theme === 'dark' ? '☀️' : '🌙';
+      const metaTheme = document.getElementById('theme-color-meta');
+      if (metaTheme) metaTheme.setAttribute('content', config.theme === 'dark' ? '#161412' : '#FAF6F0');
+    }
+
+    function formatThaiDateTime(dateStr) {
+      const d = new Date(dateStr);
+      if (isNaN(d.getTime())) return '';
+      const days = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+      const months = [
+        'มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน',
+        'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'
+      ];
+      const dayName = days[d.getDay()];
+      const dateNum = d.getDate();
+      const monthName = months[d.getMonth()];
+      const yearBE = d.getFullYear() + 543;
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      return `วัน${dayName}ที่ ${dateNum} ${monthName} พ.ศ. ${yearBE} • ${hh}:${mm} น.`;
+    }
+
+    function renderQuote() {
+      const q = PALI_QUOTES[quoteIndex];
+      document.getElementById('quote-pali').textContent = q.pali;
+      document.getElementById('quote-thai').textContent = q.thai;
+    }
+
+    function updateCountdown() {
+      const titleEl = document.getElementById('exam-title');
+      const badgeEl = document.getElementById('exam-date-badge');
+      const areaEl = document.getElementById('countdown-area');
+      const toggleBtn = document.getElementById('toggle-view-btn');
+
+      titleEl.textContent = config.title;
+      badgeEl.textContent = formatThaiDateTime(config.targetDate);
+
+      const now = new Date().getTime();
+      const target = new Date(config.targetDate).getTime();
+      const diff = target - now;
+
+      if (isNaN(target)) {
+        areaEl.innerHTML = `<div class="status-banner">กรุณาตั้งค่าวันสอบ</div>`;
+        toggleBtn.classList.add('hidden');
+        return;
+      }
+
+      if (diff <= 0) {
+        areaEl.innerHTML = `<div class="status-banner">ถึงวันสอบแล้ว ขอให้โชคดีครับ</div>`;
+        toggleBtn.classList.add('hidden');
+        return;
+      }
+
+      const totalMinutes = Math.floor(diff / (1000 * 60));
+      const totalHours = Math.floor(diff / (1000 * 60 * 60));
+      const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+      const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+
+      const isUrgent = totalHours < 72; // น้อยกว่า 3 วัน
+      let showDetail = false;
+
+      if (config.displayMode === 'detail') {
+        showDetail = true;
+        toggleBtn.classList.add('hidden');
+      } else if (config.displayMode === 'days') {
+        showDetail = tempForceDetail;
+        toggleBtn.classList.remove('hidden');
+        toggleBtn.textContent = showDetail ? 'กลับไปแสดงเฉพาะจำนวนวัน' : 'ดูชั่วโมงและนาที';
+      } else {
+        // auto mode
+        if (isUrgent) {
+          showDetail = true;
+          toggleBtn.classList.add('hidden');
+        } else {
+          showDetail = tempForceDetail;
+          toggleBtn.classList.remove('hidden');
+          toggleBtn.textContent = showDetail ? 'กลับไปแสดงเฉพาะจำนวนวัน' : 'ดูชั่วโมงและนาที';
+        }
+      }
+
+      if (!showDetail) {
+        // Large Day-Only Typography (ceil so "tomorrow afternoon" still feels clear, or exact days + 1 when >0)
+        const displayDays = Math.ceil(diff / (1000 * 60 * 60 * 24));
+        areaEl.innerHTML = `
+          <div class="days-only-wrap">
+            <div class="days-only-number">${displayDays}</div>
+            <div class="days-only-label">วัน</div>
+          </div>
+        `;
+      } else {
+        // Detailed mode: hide Days block if < 24 hours so hours & minutes are huge
+        if (days > 0) {
+          areaEl.innerHTML = `
+            <div class="time-block">
+              <div class="time-number">${days}</div>
+              <div class="time-label">วัน</div>
+            </div>
+            <div class="time-sep">:</div>
+            <div class="time-block">
+              <div class="time-number">${String(hours).padStart(2, '0')}</div>
+              <div class="time-label">ชั่วโมง</div>
+            </div>
+            <div class="time-sep">:</div>
+            <div class="time-block">
+              <div class="time-number">${String(minutes).padStart(2, '0')}</div>
+              <div class="time-label">นาที</div>
+            </div>
+          `;
+        } else {
+          areaEl.innerHTML = `
+            <div class="time-block">
+              <div class="time-number">${String(hours).padStart(2, '0')}</div>
+              <div class="time-label">ชั่วโมง</div>
+            </div>
+            <div class="time-sep">:</div>
+            <div class="time-block">
+              <div class="time-number">${String(minutes).padStart(2, '0')}</div>
+              <div class="time-label">นาที</div>
+            </div>
+          `;
+        }
+      }
+    }
+
+    // Event Listeners
+    document.getElementById('theme-btn').addEventListener('click', () => {
+      config.theme = config.theme === 'dark' ? 'light' : 'dark';
+      saveConfig();
+      applyTheme();
+    });
+
+    document.getElementById('focus-btn').addEventListener('click', () => {
+      document.body.classList.toggle('focus-mode');
+      const isFocus = document.body.classList.contains('focus-mode');
+      document.getElementById('focus-text').textContent = isFocus ? 'ออก' : 'โหมดโฟกัส';
+    });
+
+    document.getElementById('toggle-view-btn').addEventListener('click', () => {
+      tempForceDetail = !tempForceDetail;
+      updateCountdown();
+    });
+
+    document.getElementById('quote-card').addEventListener('click', () => {
+      quoteIndex = (quoteIndex + 1) % PALI_QUOTES.length;
+      renderQuote();
+    });
+
+    // Settings Modal
+    const settingsModal = document.getElementById('settings-modal');
+    function openSettings() {
+      document.getElementById('input-title').value = config.title;
+      document.getElementById('input-date').value = config.targetDate;
+      document.getElementById('input-mode').value = config.displayMode;
+      settingsModal.classList.add('open');
+    }
+    document.getElementById('settings-btn').addEventListener('click', openSettings);
+    document.getElementById('exam-title').addEventListener('click', openSettings);
+    document.getElementById('close-settings').addEventListener('click', () => settingsModal.classList.remove('open'));
+    settingsModal.addEventListener('click', (e) => {
+      if (e.target === settingsModal) settingsModal.classList.remove('open');
+    });
+
+    document.querySelectorAll('.round-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('input-title').value = btn.dataset.label;
+        document.getElementById('input-date').value = btn.dataset.date;
+      });
+    });
+
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('input-title').value = btn.dataset.title;
+        document.getElementById('input-date').value = btn.dataset.date;
+      });
+    });
+
+    document.getElementById('save-settings').addEventListener('click', () => {
+      const newTitle = document.getElementById('input-title').value.trim();
+      const newDate = document.getElementById('input-date').value;
+      const newMode = document.getElementById('input-mode').value;
+      if (newTitle) config.title = newTitle;
+      if (newDate) config.targetDate = newDate;
+      config.displayMode = newMode;
+      tempForceDetail = false;
+      saveConfig();
+      updateCountdown();
+      settingsModal.classList.remove('open');
+    });
+
+    // Install Modal
+    const installModal = document.getElementById('install-modal');
+    document.getElementById('install-btn').addEventListener('click', () => installModal.classList.add('open'));
+    document.getElementById('close-install').addEventListener('click', () => installModal.classList.remove('open'));
+    installModal.addEventListener('click', (e) => {
+      if (e.target === installModal) installModal.classList.remove('open');
+    });
+
+    // Register Service Worker for offline/PWA support
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // Init
+    applyTheme();
+    renderQuote();
+    updateCountdown();
+    setInterval(updateCountdown, 10000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "name": "นับถอยหลังวันสอบบาลี ๒๕๗๐",
+  "short_name": "สอบบาลี",
+  "description": "โปรแกรมนับถอยหลังวันสอบบาลีสนามหลวงและบาลีศึกษา ประจำปี พ.ศ. 2570",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FAF6F0",
+  "theme_color": "#B46522",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

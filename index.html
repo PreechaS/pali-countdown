@@ -12,15 +12,20 @@
   <script>
     (function () {
       const ua = navigator.userAgent || navigator.vendor || window.opera;
-      const isFacebook = /FBAN|FBAV|FB_IAB/i.test(ua);
+      const isMetaInApp = /FBAN|FBAV|FB_IAB|Messenger|Orca-Android/i.test(ua);
       const isAndroid = /Android/i.test(ua);
   
-      if (isFacebook && isAndroid) {
-        window.location.href =
+      if (isMetaInApp && isAndroid) {
+        const intentUrl =
           "intent://preechas.github.io/pali-countdown/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fpreechas.github.io%2Fpali-countdown%2F;end";
+  
+        // หน่วงเวลาเล็กน้อยกัน WebView บล็อกตอนโหลดหน้า
+        setTimeout(function () {
+          window.location.href = intentUrl;
+        }, 150);
       }
     })();
-  </script>  
+  </script>
   
   <title>นับถอยหลังวันสอบบาลี ๒๕๗๐</title>
 
@@ -782,7 +787,10 @@
 
       if (!showDetail) {
         // Large Day-Only Typography (ceil so "tomorrow afternoon" still feels clear, or exact days + 1 when >0)
-        const displayDays = Math.ceil(diff / (1000 * 60 * 60 * 24));
+        // เดิม
+        // const displayDays = Math.ceil(diff / (1000 * 60 * 60 * 24));        
+        // แก้ไขเป็น
+        const displayDays = Math.floor(diff / (1000 * 60 * 60 * 24));
         areaEl.innerHTML = `
           <div class="days-only-wrap">
             <div class="days-only-number">${displayDays}</div>

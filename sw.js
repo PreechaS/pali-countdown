@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pali-countdown-v1';
+const CACHE_NAME = 'pali-countdown-v2';
 const ASSETS = [
   './',
   './index.html',

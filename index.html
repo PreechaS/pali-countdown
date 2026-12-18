@@ -9,24 +9,6 @@
   <meta name="apple-mobile-web-app-title" content="นับถอยหลังสอบบาลี">
   <meta name="description" content="โปรแกรมนับถอยหลังวันสอบบาลีสนามหลวงและบาลีศึกษา ปี 2570 ปรับขนาดตัวเลขจำนวนวันขนาดใหญ่พิเศษ และสลับเป็นชั่วโมง-นาทีอัตโนมัติเมื่อเหลือน้อยกว่า 3 วัน">
 
-  <script>
-    (function () {
-      const ua = navigator.userAgent || navigator.vendor || window.opera;
-      const isMetaInApp = /FBAN|FBAV|FB_IAB|Messenger|Orca-Android/i.test(ua);
-      const isAndroid = /Android/i.test(ua);
-  
-      if (isMetaInApp && isAndroid) {
-        const intentUrl =
-          "intent://preechas.github.io/pali-countdown/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fpreechas.github.io%2Fpali-countdown%2F;end";
-  
-        // หน่วงเวลาเล็กน้อยกัน WebView บล็อกตอนโหลดหน้า
-        setTimeout(function () {
-          window.location.href = intentUrl;
-        }, 150);
-      }
-    })();
-  </script>
-  
   <title>นับถอยหลังวันสอบบาลี ๒๕๗๐</title>
 
   <link rel="manifest" href="manifest.json">
@@ -784,33 +766,20 @@
           toggleBtn.textContent = showDetail ? 'กลับไปแสดงเฉพาะจำนวนวัน' : 'ดูชั่วโมงและนาที';
         }
       }
-/*
+
       if (!showDetail) {
-        // Large Day-Only Typography (ceil so "tomorrow afternoon" still feels clear, or exact days + 1 when >0)
-        // เดิม
-        // const displayDays = Math.ceil(diff / (1000 * 60 * 60 * 24));        
-        // แก้ไขเป็น
-        const displayDays = Math.floor(diff / (1000 * 60 * 60 * 24));
+        // นับเฉพาะวันที่ (ไม่นำเวลามาคำนวณ และตัดเศษทิ้ง)
+        const nowDateObj = new Date(now);
+        const targetDateObj = new Date(target);
+        const todayStart = new Date(nowDateObj.getFullYear(), nowDateObj.getMonth(), nowDateObj.getDate()).getTime();
+        const targetStart = new Date(targetDateObj.getFullYear(), targetDateObj.getMonth(), targetDateObj.getDate()).getTime();
+        const displayDays = Math.max(0, Math.floor((targetStart - todayStart) / (1000 * 60 * 60 * 24)));
         areaEl.innerHTML = `
           <div class="days-only-wrap">
             <div class="days-only-number">${displayDays}</div>
             <div class="days-only-label">วัน</div>
           </div>
         `;
-*/
-      if (!showDetail) {
-        // Large Day-Only Typography: นับเฉพาะส่วนต่างของวันที่ (ตัดเวลาออก)
-        const nowDate = new Date(now);
-        const targetDateObj = new Date(target);
-        const todayStart = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate());
-        const targetStart = new Date(targetDateObj.getFullYear(), targetDateObj.getMonth(), targetDateObj.getDate());
-        const displayDays = Math.max(0, Math.round((targetStart - todayStart) / (1000 * 60 * 60 * 24)));
-        areaEl.innerHTML = `
-          <div class="days-only-wrap">
-            <div class="days-only-number">${displayDays}</div>
-            <div class="days-only-label">วัน</div>
-          </div>
-        `;     
       } else {
         // Detailed mode: hide Days block if < 24 hours so hours & minutes are huge
         if (days > 0) {

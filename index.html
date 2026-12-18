@@ -784,7 +784,7 @@
           toggleBtn.textContent = showDetail ? 'กลับไปแสดงเฉพาะจำนวนวัน' : 'ดูชั่วโมงและนาที';
         }
       }
-
+/*
       if (!showDetail) {
         // Large Day-Only Typography (ceil so "tomorrow afternoon" still feels clear, or exact days + 1 when >0)
         // เดิม
@@ -797,6 +797,20 @@
             <div class="days-only-label">วัน</div>
           </div>
         `;
+*/
+      if (!showDetail) {
+        // Large Day-Only Typography: นับเฉพาะส่วนต่างของวันที่ (ตัดเวลาออก)
+        const nowDate = new Date(now);
+        const targetDateObj = new Date(target);
+        const todayStart = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate());
+        const targetStart = new Date(targetDateObj.getFullYear(), targetDateObj.getMonth(), targetDateObj.getDate());
+        const displayDays = Math.max(0, Math.round((targetStart - todayStart) / (1000 * 60 * 60 * 24)));
+        areaEl.innerHTML = `
+          <div class="days-only-wrap">
+            <div class="days-only-number">${displayDays}</div>
+            <div class="days-only-label">วัน</div>
+          </div>
+        `;     
       } else {
         // Detailed mode: hide Days block if < 24 hours so hours & minutes are huge
         if (days > 0) {
